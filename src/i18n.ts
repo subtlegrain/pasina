@@ -168,6 +168,7 @@ const ne = {
   copyBlocked: 'कपी गर्न मिलेन — लेखलाई थिचेर आफैँ छान्नुहोस्।',
   textVersion: 'Viber/WhatsApp मा पठाउने लेख',
   cardNeedsContract: 'कार्ड बनाउन पहिले करारका अंक राख्नुहोस्।',
+  langNe: 'नेपाली',
   // weekdays / months
   wd0: 'आइतबार', wd1: 'सोमबार', wd2: 'मंगलबार', wd3: 'बुधबार', wd4: 'बिहीबार', wd5: 'शुक्रबार', wd6: 'शनिबार',
   ws0: 'आइत', ws1: 'सोम', ws2: 'मंगल', ws3: 'बुध', ws4: 'बिही', ws5: 'शुक्र', ws6: 'शनि',
@@ -338,6 +339,7 @@ const en: Record<Key, string> = {
   copyBlocked: 'Could not copy — press and hold the text to select it.',
   textVersion: 'Text for Viber/WhatsApp',
   cardNeedsContract: 'Add your contract figures first to make a card.',
+  langNe: 'नेपाली',
   wd0: 'Sunday', wd1: 'Monday', wd2: 'Tuesday', wd3: 'Wednesday', wd4: 'Thursday', wd5: 'Friday', wd6: 'Saturday',
   ws0: 'Sun', ws1: 'Mon', ws2: 'Tue', ws3: 'Wed', ws4: 'Thu', ws5: 'Fri', ws6: 'Sat',
   m1: 'January', m2: 'February', m3: 'March', m4: 'April', m5: 'May', m6: 'June',
