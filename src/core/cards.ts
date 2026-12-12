@@ -2,9 +2,9 @@
 import { t, type Key } from '../i18n';
 import { adToBs, BS_MONTHS_EN, BS_MONTHS_NE } from './bs';
 import { monthDates, parts, weekday, type ISODate, type MonthKey } from './dates';
-import { digits, formatMoney, formatNum, type Lang } from './format';
+import { digits, formatFixed, formatMoney, formatNum, type Lang } from './format';
 import { getDay, isLogged, monthCounts } from './log';
-import type { State } from './model';
+import type { Contract, State } from './model';
 import { difference, expectedPay } from './pay';
 import { remitsIn, toNpr, totalOf } from './remit';
 
@@ -34,6 +34,26 @@ export interface FamilyCard {
 
 const money = (p: number, cur: string, L: Lang) => formatMoney(p, { lang: L, currency: cur, grouping: L === 'en' ? 'intl' : 'lakh' });
 const num = (x: number, L: Lang) => formatNum(x, L, L === 'en' ? 'intl' : 'lakh');
+
+/** How the hourly rate is written in a formula: "(QAR 1,000 ÷ 240)" on the monthly basis, so the
+ *  printed formula reproduces the printed amount exactly; the plain rate on the hourly basis. */
+export function rateExpr(c: Contract, L: Lang): string {
+  const g = L === 'en' ? 'intl' : 'lakh';
+  if (c.basis === 'monthly' && c.divisorHours) {
+    return `(${formatMoney(c.basic, { lang: L, currency: c.currency, grouping: g })} ÷ ${formatNum(c.divisorHours, L, g)})`;
+  }
+  return c.hourlyRate ? formatMoney(c.hourlyRate, { lang: L, currency: c.currency, grouping: g, alwaysDecimals: true }) : '?';
+}
+
+/** The hourly rate to 4 decimals, e.g. "QAR 4.1667". */
+export function rateValue(rate: number | null, cur: string, L: Lang): string {
+  return rate === null ? '?' : `${cur} ${formatFixed(rate / 100, 4, L, L === 'en' ? 'intl' : 'lakh')}`;
+}
+
+/** "38.5 hr × (QAR 1,000 ÷ 240) × 1.25" in the given language. */
+export function lineFormula(c: Contract, hours: number, mult: number | null, L: Lang): string {
+  return t('lineFormula', { h: formatNum(hours, L), rate: rateExpr(c, L), mult: mult === null ? '?' : formatNum(mult, L) }, L);
+}
 
 export function monthTitle(month: MonthKey, L: Lang): string {
   const [y, m] = month.split('-').map(Number);
@@ -68,10 +88,9 @@ export function supervisorCard(s: State, month: MonthKey, upto: ISODate, L: Lang
   }
   const m = (x: number | null) => (x === null ? '?' : num(x, L));
   const basis = [
-    tr('cardBasisRate', {
-      rate: r.hourlyRate === null ? '?' : formatMoney(Math.round(r.hourlyRate), { lang: L, currency: c.currency, alwaysDecimals: true }),
-      basic: money(c.basic, c.currency, L),
-    }),
+    c.basis === 'monthly' && c.divisorHours
+      ? tr('cardBasisRate', { basic: money(c.basic, c.currency, L), div: num(c.divisorHours, L), rate: rateValue(r.hourlyRate, c.currency, L) })
+      : tr('cardBasisRateHourly', { rate: rateValue(r.hourlyRate, c.currency, L) }),
     tr('cardBasisMult', { n: m(c.multNormal), r: m(c.multRest), h: m(c.multHoliday) }),
   ];
   if (r.incomplete) basis.push(tr('cardIncomplete'));

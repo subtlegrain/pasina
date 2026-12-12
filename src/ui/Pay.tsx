@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks';
 import { monthOf, type ISODate, type MonthKey } from '../core/dates';
-import { formatMoney, formatNum, parseMoney } from '../core/format';
+import { formatMoney, parseMoney } from '../core/format';
 import { monthCounts } from '../core/log';
 import type { State } from '../core/model';
 import { difference, expectedPay, type Bucket } from '../core/pay';
 import { monthDates } from '../core/dates';
 import { lang, t, type Key } from '../i18n';
+import { lineFormula, rateValue } from '../core/cards';
 import { ContractForm } from './ContractForm';
 import { Icon } from './icons';
 import { MonthNav } from './MonthNav';
@@ -33,7 +34,7 @@ export function Pay({ state, update, today }: {
 
   const r = expectedPay(state, month)!;
   const money = (p: number) => formatMoney(p, { lang: L, currency: c.currency });
-  const rateStr = r.hourlyRate !== null ? formatMoney(Math.round(r.hourlyRate), { lang: L, alwaysDecimals: true }) : '—';
+  const rateStr = rateValue(r.hourlyRate, c.currency, L);
   const received = state.payslips[month];
   const diff = received !== undefined ? difference(r.total, received) : null;
   const counts = monthCounts(state, monthDates(month));
@@ -86,7 +87,7 @@ export function Pay({ state, update, today }: {
           {r.lines.filter((l) => l.hours > 0).map((l) => (
             <div class={l.amount === null ? 'missing' : ''}>
               <dt>{t(('line_' + l.bucket) as Key)}
-                <small>{t('lineFormula', { h: n(l.hours), rate: rateStr, mult: l.mult === null ? '?' : formatNum(l.mult, L) })}</small>
+                <small>{lineFormula(c, l.hours, l.mult, L)}</small>
               </dt>
               <dd>{l.amount === null ? '—' : money(l.amount)}</dd>
             </div>

@@ -104,3 +104,11 @@ export function divRound(num: number, den: number): number {
   const r = n - q * d;
   return sign * (r * 2 >= d ? q + 1 : q);
 }
+
+/** Fixed decimals, e.g. a rate shown to 4 places: 4.16666… → "4.1667". */
+export function formatFixed(n: number, places: number, lang: Lang = 'ne', grouping: Grouping = 'lakh'): string {
+  if (!Number.isFinite(n)) return '—';
+  const neg = n < 0;
+  const [w, f] = Math.abs(n).toFixed(places).split('.');
+  return digits((neg ? '−' : '') + groupDigits(w, grouping) + (f ? '.' + f : ''), lang);
+}
