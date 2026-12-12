@@ -87,3 +87,18 @@ describe('month totals and difference', () => {
     expect(difference(100, 100)).toBe(0);
   });
 });
+
+import { checkSlip } from './pay';
+
+describe('payslip check: gross, deductions, net', () => {
+  it('compares gross with expected gross', () => {
+    expect(checkSlip(161304, { gross: 152000, net: null, food: 0, advance: 0, other: 0 })).toMatchObject({ grossDiff: -9304, netDiff: null });
+  });
+  it('compares net with expected minus the deductions he entered', () => {
+    const c = checkSlip(150000, { gross: null, net: 120000, food: 20000, advance: 10000, other: 0 });
+    expect(c).toEqual({ grossDiff: null, deductions: 30000, netExpected: 120000, netDiff: 0 });
+  });
+  it('nothing entered', () => {
+    expect(checkSlip(100, undefined)).toEqual({ grossDiff: null, deductions: 0, netExpected: 100, netDiff: null });
+  });
+});

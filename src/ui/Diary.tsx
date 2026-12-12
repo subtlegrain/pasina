@@ -1,14 +1,18 @@
-import { useState } from 'preact/hooks';
-import { monthDates, monthOf, parts, type ISODate, type MonthKey } from '../core/dates';
+import { useEffect, useState } from 'preact/hooks';
+import { monthDates, monthOf, parts, prevDay, type ISODate, type MonthKey } from '../core/dates';
 import { digits } from '../core/format';
-import { getDay, isLogged, monthCounts, setKind, setOT, shiftHours, tapOT, tapShift } from '../core/log';
+import { clearDay, getDay, isLogged, monthCounts, setKind, setOT, shiftHours, tapOT, tapShift } from '../core/log';
 import { DAY_KINDS, type DayKind, type State } from '../core/model';
 import { lang, t, type Key } from '../i18n';
+import { CampShare } from './Camp';
 import { Icon } from './icons';
 import { MonthNav } from './MonthNav';
 import { bsFull, bsShort, dayLabel, monthLabel, n, shortDate, wdShort } from './labels';
 import { Sheet } from './Sheet';
 import { useLongPress } from './useLongPress';
+
+/** 12-hour shifts are common: 8 + 4. */
+const OT_CHIPS = [1, 2, 3, 4];
 
 export const KIND_ICON: Record<DayKind, string> = { work: 'sun', rest: 'moon', holiday: 'flag', off: 'bed', sick: 'cross' };
 
@@ -24,6 +28,9 @@ export function Diary({ state, update, today, savedTick }: Props) {
   const [month, setMonth] = useState<MonthKey>(monthOf(today));
   const [menuFor, setMenuFor] = useState<ISODate | null>(null);
   const [customFor, setCustomFor] = useState<ISODate | null>(null);
+  const [campFor, setCampFor] = useState<ISODate | null>(null);
+  // When the date rolls over, follow it — never leave yesterday selected as if it were today.
+  useEffect(() => { setSelected(today); setMonth(monthOf(today)); }, [today]);
 
   const dates = monthDates(month).filter((d) => d <= today).reverse();
   const counts = monthCounts(state, monthDates(month));
@@ -37,8 +44,9 @@ export function Diary({ state, update, today, savedTick }: Props) {
   return (
     <div class="diary">
       <DayEditor state={state} update={update} date={selected} today={today} savedTick={savedTick}
-        onMenu={() => setMenuFor(selected)} onCustom={() => setCustomFor(selected)}
-        onToday={() => { setSelected(today); setMonth(monthOf(today)); }} />
+        onMenu={() => setMenuFor(selected)} onCustom={() => setCustomFor(selected)} onCamp={() => setCampFor(selected)}
+        onToday={() => { setSelected(today); setMonth(monthOf(today)); }}
+        onYesterday={() => { const y = prevDay(today); setSelected(y); setMonth(monthOf(y)); }} />
 
       {!anyLogged && <p class="hint first">{t('firstAction', { h: shiftHours(state) })}</p>}
 
@@ -67,9 +75,16 @@ export function Diary({ state, update, today, savedTick }: Props) {
                 </button>
               );
             })}
+            {isLogged(state, menuFor) && (
+              <button class="secondary wide" onClick={() => { update((s) => clearDay(s, menuFor)); setMenuFor(null); }}>
+                <Icon name="trash" /> {t('clearDayBtn')}
+              </button>
+            )}
           </div>
         </Sheet>
       )}
+
+      {campFor && <CampShare day={getDay(state, campFor)} today={today} onClose={() => setCampFor(null)} />}
 
       {customFor && (
         <CustomOT value={getDay(state, customFor).ot} onClose={() => setCustomFor(null)}
@@ -79,9 +94,9 @@ export function Diary({ state, update, today, savedTick }: Props) {
   );
 }
 
-function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, onToday }: {
+function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, onToday, onYesterday, onCamp }: {
   state: State; update: Props['update']; date: ISODate; today: ISODate; savedTick: number;
-  onMenu: () => void; onCustom: () => void; onToday: () => void;
+  onMenu: () => void; onCustom: () => void; onToday: () => void; onYesterday: () => void; onCamp: () => void;
 }) {
   const d = getDay(state, date);
   const sh = shiftHours(state);
@@ -89,9 +104,9 @@ function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, on
   const shiftOn = working && d.hours > 0;
   const lp = useLongPress(onMenu);
   const isToday = date === today;
-  const yesterday = (() => { const [y, m, dd] = parts(today); const x = new Date(Date.UTC(y, m - 1, dd - 1)); return x.toISOString().slice(0, 10); })();
+  const yesterday = prevDay(today);
   const head = isToday ? t('today') : date === yesterday ? t('yesterday') : null;
-  const custom = d.ot > 0 && ![1, 2, 3].includes(d.ot);
+  const custom = d.ot > 0 && !OT_CHIPS.includes(d.ot);
 
   return (
     <section id="editor" class={'editor k-' + d.kind} aria-label={t('editingDay', { date: shortDate(date) })}>
@@ -116,7 +131,7 @@ function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, on
 
       <p class="label" id="ot-label">{t('ot')}</p>
       <div class="ot-row" role="group" aria-labelledby="ot-label">
-        {[1, 2, 3].map((h) => (
+        {OT_CHIPS.map((h) => (
           <button class={'chip' + (d.ot === h && working ? ' on' : '')} aria-pressed={d.ot === h && working}
             aria-label={`${t('ot')} ${t('otChip', { h })} ${t('hoursUnit')}`}
             onClick={() => update((s) => tapOT(s, date, h))}>{t('otChip', { h })}</button>
@@ -126,11 +141,16 @@ function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, on
         </button>
       </div>
 
+      {isLogged(state, date) && d.hours + d.ot > 0 && (
+        <button class="camp-btn" onClick={onCamp}><Icon name="share" /> {t('campShare')}</button>
+      )}
       <div class="editor-foot">
         <p class="saved" role="status" aria-live="polite">
           {savedTick > 0 && isLogged(state, date) && <><Icon name="check" size={18} /> {t('saved')}</>}
         </p>
-        {!isToday && <button class="link" onClick={onToday}>{t('backToToday')}</button>}
+        {isToday
+          ? <button class="link" onClick={onYesterday}>{t('logYesterday')}</button>
+          : <button class="link" onClick={onToday}>{t('backToToday')}</button>}
       </div>
     </section>
   );

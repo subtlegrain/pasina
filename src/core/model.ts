@@ -54,14 +54,33 @@ export interface Settings {
   large: boolean;
   /** last rate typed on the family card, NPR per unit */
   familyRate: number | null;
+  /** shown on the supervisor card */
+  name: string;
+  empId: string;
+  /** optional 4-digit PIN for the pay and remittance tabs: only a salted hash is kept */
+  pinHash: string | null;
+  pinSalt: string | null;
 }
+
+/** What he copies from the payslip. Gross is the main figure; net and deductions are optional. */
+export interface Payslip {
+  /** total earnings before deductions */
+  gross: number | null;
+  /** what actually came in hand */
+  net: number | null;
+  food: number;
+  advance: number;
+  other: number;
+}
+
+export const emptySlip = (): Payslip => ({ gross: null, net: null, food: 0, advance: 0, other: 0 });
 
 export interface State {
   v: 1;
   days: Record<ISODate, DayLog>;
   contract: Contract | null;
-  /** amount on the payslip per month, paisa */
-  payslips: Record<MonthKey, number>;
+  /** payslip figures per month, paisa */
+  payslips: Record<MonthKey, Payslip>;
   remits: Remit[];
   settings: Settings;
 }
@@ -73,6 +92,6 @@ export function emptyState(): State {
     contract: null,
     payslips: {},
     remits: [],
-    settings: { lang: 'ne', large: false, familyRate: null },
+    settings: { lang: 'ne', large: false, familyRate: null, name: '', empId: '', pinHash: null, pinSalt: null },
   };
 }

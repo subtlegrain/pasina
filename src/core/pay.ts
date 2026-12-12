@@ -1,7 +1,7 @@
 // Expected pay for a month, worked out only from the worker's own contract figures.
 // All money is integer paisa. Every bucket is rounded once, half up, at the end.
 import { monthDates, type MonthKey } from './dates';
-import type { Contract, State } from './model';
+import { emptySlip, type Contract, type Payslip, type State } from './model';
 
 export type Bucket = 'otNormal' | 'otRest' | 'otHoliday';
 export type Missing = 'contract' | 'rate' | 'multNormal' | 'multRest' | 'multHoliday';
@@ -103,4 +103,26 @@ export function expectedPay(s: State, month: MonthKey): PayResult | null {
 /** payslip − expected. Negative means less came than the record says. */
 export function difference(expected: number, received: number): number {
   return received - expected;
+}
+
+export interface SlipCheck {
+  /** gross on payslip − expected gross; null when no gross was entered */
+  grossDiff: number | null;
+  deductions: number;
+  /** expected gross − deductions he entered */
+  netExpected: number;
+  /** net in hand − netExpected; null when no net was entered */
+  netDiff: number | null;
+}
+
+export function checkSlip(expected: number, slip: Payslip | undefined): SlipCheck {
+  const sl = slip ?? emptySlip();
+  const deductions = sl.food + sl.advance + sl.other;
+  const netExpected = expected - deductions;
+  return {
+    grossDiff: sl.gross === null ? null : difference(expected, sl.gross),
+    deductions,
+    netExpected,
+    netDiff: sl.net === null ? null : difference(netExpected, sl.net),
+  };
 }

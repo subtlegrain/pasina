@@ -30,12 +30,21 @@ function put(s: State, d: DayLog): State {
 
 const canWork = (k: DayKind) => k === 'work' || k === 'rest' || k === 'holiday';
 
-/** Tap the shift chip: sets the shift; tapping the same value again clears it. */
+/** Tap the shift chip: sets the shift; tapping the same value again clears it —
+ *  but never when OT is logged. Wiping a day with OT takes the ⋯ menu. */
 export function tapShift(s: State, date: ISODate, hours = shiftHours(s)): State {
   const d = getDay(s, date);
   const kind = canWork(d.kind) ? d.kind : defaultKind(s, date);
-  const next = d.hours === hours && canWork(d.kind) ? 0 : hours;
-  return put(s, { ...d, kind, hours: next, ot: next === 0 ? 0 : d.ot });
+  const same = d.hours === hours && canWork(d.kind);
+  if (same && d.ot > 0) return s;
+  return put(s, { ...d, kind, hours: same ? 0 : hours });
+}
+
+/** ⋯ menu: wipe the day completely. */
+export function clearDay(s: State, date: ISODate): State {
+  const days = { ...s.days };
+  delete days[date];
+  return { ...s, days };
 }
 
 /** Tap an OT chip. OT implies the shift was worked, so the shift is filled in too. */

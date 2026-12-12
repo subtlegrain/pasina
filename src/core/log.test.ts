@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState, type State } from './model';
 import { getDay, monthCounts, setKind, setOT, tapOT, tapShift } from './log';
-import { daysInMonth, monthDates, weekday, addMonths, isValidISO } from './dates';
+import { daysInMonth, monthDates, weekday, addMonths, isValidISO, prevDay } from './dates';
 
 const withRestFriday = (): State => ({
   ...emptyState(),
@@ -20,6 +20,8 @@ describe('dates', () => {
     expect(addMonths('2027-01', -1)).toBe('2026-12');
     expect(monthDates('2026-11')).toHaveLength(30);
     expect(isValidISO('2026-02-29')).toBe(false);
+    expect(prevDay('2027-01-01')).toBe('2026-12-31');
+    expect(prevDay('2024-03-01')).toBe('2024-02-29');
   });
 });
 
@@ -62,5 +64,23 @@ describe('daily log', () => {
     s = tapShift(s, '2026-12-03');
     const c = monthCounts(s, monthDates('2026-12'));
     expect(c).toEqual({ dutyDays: 3, hours: 24, ot: 3, restWorked: 1, holidayWorked: 1, off: 0, sick: 1 });
+  });
+});
+
+import { clearDay } from './log';
+
+describe('a mistaken tap never wipes OT', () => {
+  it('tapping the shift chip on a day with OT keeps everything', () => {
+    let s = tapOT(emptyState(), '2026-12-11', 2);
+    const before = s.days['2026-12-11'];
+    s = tapShift(s, '2026-12-11');
+    expect(s.days['2026-12-11']).toEqual(before);
+  });
+  it('the ⋯ menu can still clear the day', () => {
+    const s = clearDay(tapOT(emptyState(), '2026-12-11', 2), '2026-12-11');
+    expect(s.days['2026-12-11']).toBeUndefined();
+  });
+  it('without OT, a second tap still clears the shift', () => {
+    expect(tapShift(tapShift(emptyState(), '2026-12-11'), '2026-12-11').days['2026-12-11']).toBeUndefined();
   });
 });

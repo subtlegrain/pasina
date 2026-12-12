@@ -43,7 +43,7 @@ function CardSheet({ which, state, update, month, today, onClose }: {
 
   const card = which === 'supervisor'
     ? supervisorCard(state, month, today, cardLang)
-    : familyCard(state, month, rate && rate > 0 ? rate : null, cardLang);
+    : familyCard(state, month, rate && rate > 0 ? rate : null, today, cardLang);
   const text = card ? cardText(card) : '';
 
   useEffect(() => {
