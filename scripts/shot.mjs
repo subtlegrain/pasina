@@ -8,6 +8,9 @@ p.on('console', (m) => m.type() === 'error' && console.log('console error:', m.t
 p.on('pageerror', (e) => console.log('pageerror:', e.message));
 await p.goto('http://localhost:4183/', { waitUntil: 'networkidle0' });
 for (const s of steps) {
+  if (s === 'full') continue;
+  if (s.startsWith('type:')) { const [sel, val] = s.slice(5).split('|'); await p.click(sel); await p.type(sel, val); continue; }
+  if (s.startsWith('select:')) { const [sel, val] = s.slice(7).split('|'); await p.select(sel, val); continue; }
   if (s.startsWith('wait:')) { await new Promise((r) => setTimeout(r, +s.slice(5))); continue; }
   if (s.startsWith('eval:')) { await p.evaluate(s.slice(5)); continue; }
   const [sel, text] = s.split('|');
