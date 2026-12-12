@@ -106,7 +106,7 @@ export function ContractForm({ contract, onSave, onCancel }: {
         <p class="calc"><Icon name="check" size={18} /> {t('rateIs', { rate: formatMoney(Math.round(rate), { lang: lang(), currency: draft.currency, alwaysDecimals: true }) })}</p>
       )}
 
-      {field('shift', 'shiftField')}
+      {field('shift', 'shiftField', { hint: 'shiftHint' })}
       <label class="field">
         <span>{t('restDayField')}</span>
         <select id="cf-rest" value={f.rest} onChange={set("rest")}>

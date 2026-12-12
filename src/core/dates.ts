@@ -51,3 +51,8 @@ export function isValidISO(s: string): boolean {
   const [y, m, d] = parts(s);
   return m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m);
 }
+
+export function prevDay(date: ISODate): ISODate {
+  const [y, m, d] = parts(date);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}

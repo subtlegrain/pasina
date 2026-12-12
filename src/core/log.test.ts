@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState, type State } from './model';
 import { getDay, monthCounts, setKind, setOT, tapOT, tapShift } from './log';
-import { daysInMonth, monthDates, weekday, addMonths, isValidISO } from './dates';
+import { daysInMonth, monthDates, weekday, addMonths, isValidISO, prevDay } from './dates';
 
 const withRestFriday = (): State => ({
   ...emptyState(),
@@ -20,6 +20,8 @@ describe('dates', () => {
     expect(addMonths('2027-01', -1)).toBe('2026-12');
     expect(monthDates('2026-11')).toHaveLength(30);
     expect(isValidISO('2026-02-29')).toBe(false);
+    expect(prevDay('2027-01-01')).toBe('2026-12-31');
+    expect(prevDay('2024-03-01')).toBe('2024-02-29');
   });
 });
 
