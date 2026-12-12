@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks';
-import { addMonths, monthDates, monthOf, parts, type ISODate, type MonthKey } from '../core/dates';
+import { monthDates, monthOf, parts, type ISODate, type MonthKey } from '../core/dates';
 import { digits } from '../core/format';
 import { getDay, isLogged, monthCounts, setKind, setOT, shiftHours, tapOT, tapShift } from '../core/log';
 import { DAY_KINDS, type DayKind, type State } from '../core/model';
 import { lang, t, type Key } from '../i18n';
 import { Icon } from './icons';
-import { bsFull, bsMonthSpan, bsShort, dayLabel, monthLabel, n, shortDate, wdShort } from './labels';
+import { MonthNav } from './MonthNav';
+import { bsFull, bsShort, dayLabel, monthLabel, n, shortDate, wdShort } from './labels';
 import { Sheet } from './Sheet';
 import { useLongPress } from './useLongPress';
 
@@ -27,7 +28,6 @@ export function Diary({ state, update, today, savedTick }: Props) {
   const dates = monthDates(month).filter((d) => d <= today).reverse();
   const counts = monthCounts(state, monthDates(month));
   const anyLogged = Object.keys(state.days).length > 0;
-  const isCurrentMonth = month === monthOf(today);
 
   const pick = (d: ISODate) => {
     setSelected(d);
@@ -43,15 +43,7 @@ export function Diary({ state, update, today, savedTick }: Props) {
       {!anyLogged && <p class="hint first">{t('firstAction', { h: shiftHours(state) })}</p>}
 
       <section class="month" aria-label={monthLabel(month)}>
-        <div class="month-head">
-          <button class="icon-btn" onClick={() => setMonth(addMonths(month, -1))} aria-label={t('prevMonth')}><Icon name="left" /></button>
-          <div class="month-title">
-            <strong>{monthLabel(month)}</strong>
-            <span class="bs">{bsMonthSpan(month)}</span>
-          </div>
-          <button class="icon-btn" onClick={() => setMonth(addMonths(month, 1))} aria-label={t('nextMonth')}
-            disabled={isCurrentMonth}><Icon name="right" /></button>
-        </div>
+        <MonthNav month={month} setMonth={setMonth} max={monthOf(today)} />
         <p class="strip">{t('monthStrip', { days: counts.dutyDays, ot: n(counts.ot) })}</p>
         <ul class="rows">
           {dates.map((d) => (
