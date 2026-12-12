@@ -5,7 +5,7 @@ import { getDay, isLogged, monthCounts, setKind, setOT, shiftHours, tapOT, tapSh
 import { DAY_KINDS, type DayKind, type State } from '../core/model';
 import { lang, t, type Key } from '../i18n';
 import { Icon } from './icons';
-import { dayLabel, monthLabel, n, shortDate, wdShort } from './labels';
+import { bsFull, bsMonthSpan, bsShort, dayLabel, monthLabel, n, shortDate, wdShort } from './labels';
 import { Sheet } from './Sheet';
 import { useLongPress } from './useLongPress';
 
@@ -16,11 +16,9 @@ interface Props {
   update: (fn: (s: State) => State) => void;
   today: ISODate;
   savedTick: number;
-  bsLine?: (date: ISODate) => string;
-  bsMonth?: (key: MonthKey) => string;
 }
 
-export function Diary({ state, update, today, savedTick, bsLine, bsMonth }: Props) {
+export function Diary({ state, update, today, savedTick }: Props) {
   const [selected, setSelected] = useState<ISODate>(today);
   const [month, setMonth] = useState<MonthKey>(monthOf(today));
   const [menuFor, setMenuFor] = useState<ISODate | null>(null);
@@ -40,7 +38,7 @@ export function Diary({ state, update, today, savedTick, bsLine, bsMonth }: Prop
     <div class="diary">
       <DayEditor state={state} update={update} date={selected} today={today} savedTick={savedTick}
         onMenu={() => setMenuFor(selected)} onCustom={() => setCustomFor(selected)}
-        onToday={() => { setSelected(today); setMonth(monthOf(today)); }} bsLine={bsLine} />
+        onToday={() => { setSelected(today); setMonth(monthOf(today)); }} />
 
       {!anyLogged && <p class="hint first">{t('firstAction', { h: shiftHours(state) })}</p>}
 
@@ -49,7 +47,7 @@ export function Diary({ state, update, today, savedTick, bsLine, bsMonth }: Prop
           <button class="icon-btn" onClick={() => setMonth(addMonths(month, -1))} aria-label={t('prevMonth')}><Icon name="left" /></button>
           <div class="month-title">
             <strong>{monthLabel(month)}</strong>
-            {bsMonth && <span class="bs">{bsMonth(month)}</span>}
+            <span class="bs">{bsMonthSpan(month)}</span>
           </div>
           <button class="icon-btn" onClick={() => setMonth(addMonths(month, 1))} aria-label={t('nextMonth')}
             disabled={isCurrentMonth}><Icon name="right" /></button>
@@ -57,7 +55,7 @@ export function Diary({ state, update, today, savedTick, bsLine, bsMonth }: Prop
         <p class="strip">{t('monthStrip', { days: counts.dutyDays, ot: n(counts.ot) })}</p>
         <ul class="rows">
           {dates.map((d) => (
-            <DayRow key={d} state={state} date={d} active={d === selected} today={today} bsLine={bsLine}
+            <DayRow key={d} state={state} date={d} active={d === selected} today={today}
               onPick={() => pick(d)} onMenu={() => setMenuFor(d)} />
           ))}
         </ul>
@@ -89,9 +87,9 @@ export function Diary({ state, update, today, savedTick, bsLine, bsMonth }: Prop
   );
 }
 
-function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, onToday, bsLine }: {
+function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, onToday }: {
   state: State; update: Props['update']; date: ISODate; today: ISODate; savedTick: number;
-  onMenu: () => void; onCustom: () => void; onToday: () => void; bsLine?: (d: ISODate) => string;
+  onMenu: () => void; onCustom: () => void; onToday: () => void;
 }) {
   const d = getDay(state, date);
   const sh = shiftHours(state);
@@ -109,7 +107,7 @@ function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, on
         <div>
           <p class="eyebrow">{head ?? wdShort(date)}</p>
           <h1 class="date">{dayLabel(date)}</h1>
-          {bsLine && <p class="bs">{bsLine(date)}</p>}
+          <p class="bs">{bsFull(date)}</p>
         </div>
         <button class={'kind-btn k-' + d.kind} onClick={(e) => { e.stopPropagation(); onMenu(); }}
           aria-haspopup="dialog" aria-label={`${t('dayMenu')}: ${t(('kind_' + d.kind) as Key)}`}>
@@ -146,9 +144,8 @@ function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, on
   );
 }
 
-function DayRow({ state, date, active, today, onPick, onMenu, bsLine }: {
+function DayRow({ state, date, active, today, onPick, onMenu }: {
   state: State; date: ISODate; active: boolean; today: ISODate; onPick: () => void; onMenu: () => void;
-  bsLine?: (d: ISODate) => string;
 }) {
   const d = getDay(state, date);
   const logged = isLogged(state, date);
@@ -166,7 +163,7 @@ function DayRow({ state, date, active, today, onPick, onMenu, bsLine }: {
         <span class="row-body">
           {showKind && <span class={'tag k-' + d.kind}>{t(('kind_' + d.kind) as Key)}</span>}
           {summary && <span class="sum">{summary}</span>}
-          {bsLine && <small class="bs">{bsLine(date)}{date === today ? ` · ${t('today')}` : ''}</small>}
+          <small class="bs">{bsShort(date)}{date === today ? ` · ${t('today')}` : ''}</small>
         </span>
       </button>
       <button class="row-menu icon-btn" onClick={onMenu} aria-label={`${t('dayMenu')} — ${shortDate(date)}`}>
