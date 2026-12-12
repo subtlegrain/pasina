@@ -6,6 +6,7 @@ import { loadState, persistent, saveState } from './store';
 import { Diary } from './ui/Diary';
 import { Icon } from './ui/icons';
 import { Pay } from './ui/Pay';
+import { PinGate } from './ui/Pin';
 import { Remit } from './ui/Remit';
 import { Settings } from './ui/Settings';
 
@@ -23,12 +24,14 @@ export function App() {
   const [today, setToday] = useState(localISO());
   const [savedTick, setSavedTick] = useState(0);
   const [memOnly, setMemOnly] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
 
   useEffect(() => {
     loadState().then((s) => { applySettings(s); setState(s); setMemOnly(!persistent); });
     // Keep "today" true across midnight, even if the app stays open in the background.
     const refresh = () => setToday(localISO());
-    const onVis = () => { if (document.visibilityState === 'visible') refresh(); };
+    // Re-lock the PIN screens whenever the app goes to the background.
+    const onVis = () => { if (document.visibilityState === 'visible') refresh(); else setUnlocked(false); };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('focus', refresh);
     const timer = window.setInterval(refresh, 60_000);
@@ -49,6 +52,7 @@ export function App() {
   };
 
   if (!state) return <div class="loading" aria-busy="true" />;
+  const locked = !!state.settings.pinHash && !unlocked;
 
   return (
     <div class="app">
@@ -59,8 +63,9 @@ export function App() {
       {memOnly && <p class="warn" role="alert">{t('notSavedMemory')}</p>}
       <main class="screen">
         {tab === 'diary' && <Diary state={state} update={update} today={today} savedTick={savedTick} />}
-        {tab === 'pay' && <Pay state={state} update={update} today={today} />}
-        {tab === 'remit' && <Remit state={state} update={update} today={today} />}
+        {(tab === 'pay' || tab === 'remit') && locked && <PinGate state={state} onUnlock={() => setUnlocked(true)} />}
+        {tab === 'pay' && !locked && <Pay state={state} update={update} today={today} />}
+        {tab === 'remit' && !locked && <Remit state={state} update={update} today={today} />}
         {tab === 'settings' && <Settings state={state} update={update} />}
       </main>
       <nav class="tabs" aria-label={t('appName')}>

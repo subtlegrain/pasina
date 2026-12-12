@@ -5,6 +5,7 @@ import { formatNum } from '../core/format';
 import type { State } from '../core/model';
 import { lang, t, type Key } from '../i18n';
 import { Icon } from './icons';
+import { PinSettings } from './Pin';
 import { copyText } from './share';
 
 export function Settings({ state, update }: { state: State; update: (fn: (s: State) => State) => void }) {
@@ -22,6 +23,20 @@ export function Settings({ state, update }: { state: State; update: (fn: (s: Sta
           <Icon name="text" /> {large ? t('largeOn') : t('largeOff')}
         </button>
       </section>
+      <section class="card stack">
+        <h2>{t('cardDetails')}</h2>
+        <label class="field">
+          <span>{t('nameField')}</span>
+          <input value={state.settings.name} maxLength={40} autocomplete="name" data-testid="set-name"
+            onChange={(e) => { const v = (e.target as HTMLInputElement).value.trim(); update((s) => ({ ...s, settings: { ...s.settings, name: v } })); }} />
+        </label>
+        <label class="field">
+          <span>{t('empIdField')}</span>
+          <input value={state.settings.empId} maxLength={20} autocomplete="off" data-testid="set-id"
+            onChange={(e) => { const v = (e.target as HTMLInputElement).value.trim(); update((s) => ({ ...s, settings: { ...s.settings, empId: v } })); }} />
+        </label>
+      </section>
+      <PinSettings state={state} update={update} />
       <Backup state={state} update={update} />
       <p class="note">{t('privacy')}</p>
     </div>
