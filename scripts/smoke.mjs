@@ -127,6 +127,24 @@ try {
   const fontOk = await page.evaluate(() => document.fonts.check('700 20px "Noto Sans Devanagari"', 'पसिना'));
   if (!fontOk) fail('Devanagari font not available offline');
 
+  // 4b. PIN lock: set it, pay tab asks for it, wrong PIN refused, right PIN opens.
+  await page.setOfflineMode(false);
+  await click('.tab', 'सेटिङ');
+  await type('[data-testid=pin-settings]', '4821');
+  await click('button[type=submit]', 'पिन राख्नुहोस्');
+  await sleep(300);
+  await click('.tab', 'हिसाब');
+  await page.waitForSelector('[data-testid=pin-gate]');
+  if (await page.$('[data-testid=expected]')) fail('pay visible while locked');
+  await type('[data-testid=pin-gate]', '1111');
+  await page.waitForSelector('.pin-gate .err');
+  await type('[data-testid=pin-gate]', '4821');
+  await page.waitForSelector('[data-testid=expected]');
+  const stored = await page.evaluate(() => new Promise((res) => {
+    const r = indexedDB.open('pasina'); r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => res(JSON.stringify(g.result.settings)); };
+  }));
+  if (stored.includes('4821')) fail('PIN stored in clear');
+
   // 5. Language toggle persists
   await page.setOfflineMode(false);
   await click('.tab', 'सेटिङ');
