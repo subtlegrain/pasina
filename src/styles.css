@@ -233,3 +233,12 @@ p.err { color: var(--sick); font-weight: 700; }
 .preview-wait { height: 240px; }
 a.secondary { text-decoration: none; }
 .share-text { width: 100%; font: inherit; font-size: .9rem; border: 2px solid var(--ink-2); border-radius: 12px; padding: .5rem; background: #fff; resize: vertical; }
+
+/* ---------- Settings ---------- */
+.file-btn { position: relative; cursor: pointer; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.confirm-box { border: 2px solid var(--sick); border-radius: 12px; padding: .8rem; display: flex; flex-direction: column; gap: .5rem; background: #fff; }
+.danger.wide { min-height: 56px; }
+.qr { align-self: center; image-rendering: pixelated; border: 6px solid #fff; }
+button:disabled { opacity: .5; cursor: default; }
