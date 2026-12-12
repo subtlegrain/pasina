@@ -105,7 +105,7 @@ function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, on
     <section id="editor" class={'editor k-' + d.kind} aria-label={t('editingDay', { date: shortDate(date) })}>
       <div class="editor-head" {...lp}>
         <div>
-          <p class="eyebrow">{head ?? wdShort(date)}</p>
+          {head && <p class="eyebrow">{head}</p>}
           <h1 class="date">{dayLabel(date)}</h1>
           <p class="bs">{bsFull(date)}</p>
         </div>
