@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { monthDates, monthOf, parts, type ISODate, type MonthKey } from '../core/dates';
 import { digits } from '../core/format';
-import { getDay, isLogged, monthCounts, setKind, setOT, shiftHours, tapOT, tapShift } from '../core/log';
+import { clearDay, getDay, isLogged, monthCounts, setKind, setOT, shiftHours, tapOT, tapShift } from '../core/log';
 import { DAY_KINDS, type DayKind, type State } from '../core/model';
 import { lang, t, type Key } from '../i18n';
 import { Icon } from './icons';
@@ -24,6 +24,8 @@ export function Diary({ state, update, today, savedTick }: Props) {
   const [month, setMonth] = useState<MonthKey>(monthOf(today));
   const [menuFor, setMenuFor] = useState<ISODate | null>(null);
   const [customFor, setCustomFor] = useState<ISODate | null>(null);
+  // When the date rolls over, follow it — never leave yesterday selected as if it were today.
+  useEffect(() => { setSelected(today); setMonth(monthOf(today)); }, [today]);
 
   const dates = monthDates(month).filter((d) => d <= today).reverse();
   const counts = monthCounts(state, monthDates(month));
@@ -67,6 +69,11 @@ export function Diary({ state, update, today, savedTick }: Props) {
                 </button>
               );
             })}
+            {isLogged(state, menuFor) && (
+              <button class="secondary wide" onClick={() => { update((s) => clearDay(s, menuFor)); setMenuFor(null); }}>
+                <Icon name="trash" /> {t('clearDayBtn')}
+              </button>
+            )}
           </div>
         </Sheet>
       )}

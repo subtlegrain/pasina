@@ -187,6 +187,7 @@ const ne = {
   qrAlt: 'ब्याकअप कोडको QR',
   qrTooBig: 'रेकर्ड धेरै भएकाले QR बन्दैन (कोड {kb} KB)। फाइल सेभ गर्नुहोस् वा कोड कपी गर्नुहोस्।',
   privacy: 'तपाईंको सबै रेकर्ड यही फोनमा मात्र बस्छ। यो एपले कुनै सर्भरमा केही पठाउँदैन।',
+  clearDayBtn: 'यो दिनको टिपोट मेटाउनुहोस्',
   // weekdays / months
   wd0: 'आइतबार', wd1: 'सोमबार', wd2: 'मंगलबार', wd3: 'बुधबार', wd4: 'बिहीबार', wd5: 'शुक्रबार', wd6: 'शनिबार',
   ws0: 'आइत', ws1: 'सोम', ws2: 'मंगल', ws3: 'बुध', ws4: 'बिही', ws5: 'शुक्र', ws6: 'शनि',
@@ -375,6 +376,7 @@ const en: Record<Key, string> = {
   qrAlt: 'QR of the backup code',
   qrTooBig: 'Too much data for a QR (code is {kb} KB). Save the file or copy the code.',
   privacy: 'All your records stay on this phone. This app sends nothing to any server.',
+  clearDayBtn: 'Clear this day',
   wd0: 'Sunday', wd1: 'Monday', wd2: 'Tuesday', wd3: 'Wednesday', wd4: 'Thursday', wd5: 'Friday', wd6: 'Saturday',
   ws0: 'Sun', ws1: 'Mon', ws2: 'Tue', ws3: 'Wed', ws4: 'Thu', ws5: 'Fri', ws6: 'Sat',
   m1: 'January', m2: 'February', m3: 'March', m4: 'April', m5: 'May', m6: 'June',

@@ -26,9 +26,17 @@ export function App() {
 
   useEffect(() => {
     loadState().then((s) => { applySettings(s); setState(s); setMemOnly(!persistent); });
-    const onVis = () => { if (document.visibilityState === 'visible') setToday(localISO()); };
+    // Keep "today" true across midnight, even if the app stays open in the background.
+    const refresh = () => setToday(localISO());
+    const onVis = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('focus', refresh);
+      clearInterval(timer);
+    };
   }, []);
 
   const update = (fn: (s: State) => State) => {

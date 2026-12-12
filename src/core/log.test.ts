@@ -64,3 +64,21 @@ describe('daily log', () => {
     expect(c).toEqual({ dutyDays: 3, hours: 24, ot: 3, restWorked: 1, holidayWorked: 1, off: 0, sick: 1 });
   });
 });
+
+import { clearDay } from './log';
+
+describe('a mistaken tap never wipes OT', () => {
+  it('tapping the shift chip on a day with OT keeps everything', () => {
+    let s = tapOT(emptyState(), '2026-12-11', 2);
+    const before = s.days['2026-12-11'];
+    s = tapShift(s, '2026-12-11');
+    expect(s.days['2026-12-11']).toEqual(before);
+  });
+  it('the ⋯ menu can still clear the day', () => {
+    const s = clearDay(tapOT(emptyState(), '2026-12-11', 2), '2026-12-11');
+    expect(s.days['2026-12-11']).toBeUndefined();
+  });
+  it('without OT, a second tap still clears the shift', () => {
+    expect(tapShift(tapShift(emptyState(), '2026-12-11'), '2026-12-11').days['2026-12-11']).toBeUndefined();
+  });
+});
