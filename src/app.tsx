@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'preact/hooks';
+import { localISO } from './core/dates';
+import { emptyState, type State } from './core/model';
+import { setLang, t, type Key } from './i18n';
+import { loadState, persistent, saveState } from './store';
+import { Diary } from './ui/Diary';
+import { Icon } from './ui/icons';
+import { Settings } from './ui/Settings';
+
+type Tab = 'diary' | 'settings';
+const TABS: { id: Tab; icon: string }[] = [
+  { id: 'diary', icon: 'diary' },
+  { id: 'settings', icon: 'settings' },
+];
+
+export function App() {
+  const [state, setState] = useState<State | null>(null);
+  const [tab, setTab] = useState<Tab>('diary');
+  const [today, setToday] = useState(localISO());
+  const [savedTick, setSavedTick] = useState(0);
+  const [memOnly, setMemOnly] = useState(false);
+
+  useEffect(() => {
+    loadState().then((s) => { applySettings(s); setState(s); setMemOnly(!persistent); });
+    const onVis = () => { if (document.visibilityState === 'visible') setToday(localISO()); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const update = (fn: (s: State) => State) => {
+    setState((prev) => {
+      const next = fn(prev ?? emptyState());
+      applySettings(next);
+      saveState(next).then((ok) => { setMemOnly(!ok); setSavedTick((x) => x + 1); });
+      return next;
+    });
+  };
+
+  if (!state) return <div class="loading" aria-busy="true" />;
+
+  return (
+    <div class="app">
+      <header class="top">
+        <span class="brand">{t('appName')}</span>
+        <span class="tag-line">{t('tagline')}</span>
+      </header>
+      {memOnly && <p class="warn" role="alert">{t('notSavedMemory')}</p>}
+      <main class="screen">
+        {tab === 'diary' && <Diary state={state} update={update} today={today} savedTick={savedTick} />}
+        {tab === 'settings' && <Settings state={state} update={update} />}
+      </main>
+      <nav class="tabs" aria-label={t('appName')}>
+        {TABS.map((x) => (
+          <button class={'tab' + (tab === x.id ? ' on' : '')} aria-current={tab === x.id ? 'page' : undefined}
+            onClick={() => { setTab(x.id); window.scrollTo(0, 0); }}>
+            <Icon name={x.icon} /><span>{t(('nav_' + x.id) as Key)}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function applySettings(s: State) {
+  setLang(s.settings.lang);
+  document.documentElement.classList.toggle('large', s.settings.large);
+  try { localStorage.setItem('pasina.ui', JSON.stringify({ lang: s.settings.lang, large: s.settings.large })); } catch { /* blocked */ }
+}
