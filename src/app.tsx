@@ -6,12 +6,14 @@ import { loadState, persistent, saveState } from './store';
 import { Diary } from './ui/Diary';
 import { Icon } from './ui/icons';
 import { Pay } from './ui/Pay';
+import { Remit } from './ui/Remit';
 import { Settings } from './ui/Settings';
 
-type Tab = 'diary' | 'pay' | 'settings';
+type Tab = 'diary' | 'pay' | 'remit' | 'settings';
 const TABS: { id: Tab; icon: string }[] = [
   { id: 'diary', icon: 'diary' },
   { id: 'pay', icon: 'pay' },
+  { id: 'remit', icon: 'remit' },
   { id: 'settings', icon: 'settings' },
 ];
 
@@ -50,6 +52,7 @@ export function App() {
       <main class="screen">
         {tab === 'diary' && <Diary state={state} update={update} today={today} savedTick={savedTick} />}
         {tab === 'pay' && <Pay state={state} update={update} today={today} />}
+        {tab === 'remit' && <Remit state={state} update={update} today={today} />}
         {tab === 'settings' && <Settings state={state} update={update} />}
       </main>
       <nav class="tabs" aria-label={t('appName')}>

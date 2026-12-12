@@ -212,3 +212,24 @@ fieldset.field legend { font-weight: 700; font-size: .92rem; padding: 0; margin-
 .warn-inline { margin: .6rem 0; padding: .6rem .8rem; background: #fff0d6; border-left: 5px solid var(--holiday); border-radius: 8px; font-size: .92rem; }
 .note { font-size: .85rem; color: var(--ink-2); margin: .2rem .2rem 1rem; }
 .contract-sum p { margin-bottom: .6rem; }
+
+/* ---------- Remit ---------- */
+.remit-row .row-main { border-left-color: var(--marigold); }
+.confirm { display: flex; gap: .35rem; }
+.danger { min-height: 48px; border-radius: 12px; border: 2px solid var(--sick); background: var(--sick); color: #fff; font-weight: 700; padding: 0 .8rem; }
+p.err { color: var(--sick); font-weight: 700; }
+
+/* ---------- Share ---------- */
+.share-cards { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1rem; }
+.share-btn {
+  display: flex; align-items: center; gap: .8rem; min-height: 72px; padding: .6rem .9rem; text-align: left;
+  border-radius: var(--r); border: 2px solid var(--ink); background: var(--brick); color: #fff; box-shadow: 3px 3px 0 var(--ink);
+}
+.share-btn.fam { background: var(--marigold); color: var(--ink); }
+.share-btn span { display: flex; flex-direction: column; }
+.share-btn small { font-size: .85rem; opacity: .95; }
+.preview { border: 2px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; max-height: 52vh; overflow-y: auto; }
+.preview img { display: block; width: 100%; height: auto; }
+.preview-wait { height: 240px; }
+a.secondary { text-decoration: none; }
+.share-text { width: 100%; font: inherit; font-size: .9rem; border: 2px solid var(--ink-2); border-radius: 12px; padding: .5rem; background: #fff; resize: vertical; }
