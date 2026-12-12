@@ -5,6 +5,8 @@ import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
 const PORT = 4183;
+const [VW, VH] = (process.env.VIEWPORT || '390x844').split('x').map(Number);
+const SHOTS = !process.env.NO_SHOTS;
 const URL = `http://localhost:${PORT}/`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (m) => { throw new Error(m); };
@@ -16,7 +18,7 @@ try {
   for (let i = 0; i < 50; i++) { try { await fetch(URL); break; } catch { await sleep(200); } }
   browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--headless=new', '--no-sandbox'] });
   const page = await browser.newPage();
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+  await page.setViewport({ width: VW, height: VH, deviceScaleFactor: 2 });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));
 
@@ -54,7 +56,7 @@ try {
   await type('#cf-divisor', '240');
   await type('#cf-mN', '1.25');
   await page.select('#cf-rest', '5');
-  await click('button[type=submit]', 'करार');
+  await click('button[type=submit]', 'एग्रिमेन्ट');
   await page.waitForSelector('[data-testid=expected]');
 
   // 2. Daily loop: 8 hours + 2 OT
@@ -62,33 +64,63 @@ try {
   await click('.shift');
   await click('.chip', '+२');
   const row = await text('.row.active .sum');
-  if (row !== '८ घण्टा + OT २') fail('today row shows: ' + row);
+  if (row !== '८ घण्टा + ओटी २') fail('today row shows: ' + row);
   await page.waitForFunction(() => document.querySelector('.saved')?.textContent.includes('सेभ'));
   mkdirSync('docs', { recursive: true });
-  await page.screenshot({ path: 'docs/screenshot.png' });
+  SHOTS && await page.screenshot({ path: 'docs/screenshot.png' });
 
   // 3. Expected pay: 1200 + 2 h × (1200/240) × 1.25 = 1212.50
   await click('.tab', 'हिसाब');
   const expected = await text('[data-testid=expected]');
   if (expected !== 'QAR १,२१२.५०') fail('expected pay: ' + expected);
-  await type('[data-testid=payslip]', '1150');
+  await type('[data-testid=slip-gross]', '1150');
   await page.keyboard.press('Tab');
   await sleep(300);
-  await page.screenshot({ path: 'docs/pay.png' });
+  SHOTS && await page.screenshot({ path: 'docs/pay.png' });
   await click('.share-btn', 'घर');
   await page.waitForSelector('.sheet input[inputmode=decimal]');
   await type('.sheet input[inputmode=decimal]', '36.85');
   await page.waitForSelector('.preview img');
   await sleep(500);
-  await page.screenshot({ path: 'docs/family-card.png' });
+  SHOTS && await page.screenshot({ path: 'docs/family-card.png' });
   await page.keyboard.press('Escape');
+  await sleep(200);
+  await click('.share-btn', 'सुपरभाइजर');
+  await page.waitForSelector('.preview img');
+  await sleep(500);
+  SHOTS && await page.screenshot({ path: 'docs/supervisor-card.png' });
+  await page.keyboard.press('Escape');
+  await sleep(200);
+
+  // 3b. Camp share: take the link from today's card, open it in a fresh profile, confirm.
+  await click('.tab', 'डायरी');
+  await click('.camp-btn');
+  await page.waitForSelector('[data-testid=camp-text]');
+  const campText = await page.$eval('[data-testid=camp-text]', (e) => e.value);
+  const link = campText.match(/https?:\/\/\S+#d-[0-9a-z]+/)?.[0];
+  if (!link || !campText.startsWith('आजको ड्युटी: ८ + ओटी २')) fail('camp message: ' + campText);
+  await page.keyboard.press('Escape');
+  const mate = await browser.createBrowserContext();
+  const mp = await mate.newPage();
+  await mp.setViewport({ width: VW, height: VH, deviceScaleFactor: 2 });
+  mp.on('console', (m) => { if (m.type() === 'error') errors.push('mate: ' + m.text()); });
+  mp.on('pageerror', (e) => errors.push('mate: ' + e.message));
+  await mp.goto(link, { waitUntil: 'load' });
+  await mp.waitForSelector('.incoming');
+  const ask = await mp.$eval('.incoming', (e) => e.textContent.trim());
+  if (!ask.includes('ड्युटी ८, ओटी २') || !ask.includes('टिप्ने?')) fail('camp confirm: ' + ask);
+  SHOTS && await mp.screenshot({ path: 'docs/camp-confirm.png' });
+  await mp.evaluate(() => [...document.querySelectorAll('.sheet button')].find((b) => b.textContent.includes('टिप्नुहोस्')).click());
+  await mp.waitForFunction(() => document.querySelector('.row.active .sum')?.textContent.trim() === '८ घण्टा + ओटी २');
+  if ((await mp.evaluate(() => location.hash)) !== '') fail('hash not cleared after confirm');
+  await mate.close();
 
   // 4. Offline reload: data must still be there
   await page.setOfflineMode(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.row.active .sum', { timeout: 10000 });
   const offRow = await text('.row.active .sum');
-  if (offRow !== '८ घण्टा + OT २') fail('offline row: ' + offRow);
+  if (offRow !== '८ घण्टा + ओटी २') fail('offline row: ' + offRow);
   await click('.tab', 'हिसाब');
   const offExp = await text('[data-testid=expected]');
   if (offExp !== 'QAR १,२१२.५०') fail('offline expected: ' + offExp);
@@ -107,7 +139,7 @@ try {
   if (!tab.includes('Diary')) fail('English did not persist: ' + tab);
 
   if (errors.length) fail('console errors:\n' + errors.join('\n'));
-  console.log('SMOKE OK: contract → 8+2 h → QAR 1,212.50 → offline reload kept it; 0 console errors');
+  console.log(`SMOKE OK @${VW}x${VH}: contract → 8+2 h → QAR 1,212.50 → camp link confirmed in a 2nd profile → offline reload kept it; 0 console errors`);
 } catch (e) {
   console.error('SMOKE FAILED:', e.message);
   if (errors.length) console.error(errors.join('\n'));

@@ -61,7 +61,7 @@ export function CampShare({ day, today, onClose }: { day: DayLog; today: ISODate
 export function IncomingSheet({ day, status, current, onYes, onClose }: {
   day: DayLog; status: Incoming; current: DayLog | null; onYes: () => void; onClose: () => void;
 }) {
-  const vals = (d: DayLog) => ({ date: shortDate(d.date), h: n(d.hours), ot: n(d.ot), kind: t(('kind_' + d.kind) as Key) });
+  const vals = (d: DayLog) => ({ date: shortDate(d.date), h: n(d.hours), ot: n(d.ot), kind: d.kind === 'work' ? '' : ` (${t(('kind_' + d.kind) as Key)})` });
   return (
     <Sheet title={t('campIncomingTitle')} onClose={onClose}>
       <div class="stack">
