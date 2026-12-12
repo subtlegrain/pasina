@@ -24,3 +24,13 @@ describe('normalizeState', () => {
     expect(normalizeState({ contract: { currency: 'QAR', basic: 1, multNormal: 99 } }).contract?.multNormal).toBeNull();
   });
 });
+
+describe('payslip migration and settings', () => {
+  it('old single-number payslips become the gross', () => {
+    expect(normalizeState({ payslips: { '2026-11': 152000 } }).payslips['2026-11']).toEqual({ gross: 152000, net: null, food: 0, advance: 0, other: 0 });
+  });
+  it('keeps name and ID, drops a malformed PIN hash', () => {
+    const s = normalizeState({ settings: { name: 'Bikash', empId: '12345', pinHash: 'zz', pinSalt: 'x' } });
+    expect(s.settings).toMatchObject({ name: 'Bikash', empId: '12345', pinHash: null, pinSalt: null });
+  });
+});

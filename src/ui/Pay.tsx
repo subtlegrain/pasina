@@ -2,8 +2,8 @@ import { useState } from 'preact/hooks';
 import { monthOf, type ISODate, type MonthKey } from '../core/dates';
 import { formatMoney, parseMoney } from '../core/format';
 import { monthCounts } from '../core/log';
-import type { State } from '../core/model';
-import { difference, expectedPay, type Bucket } from '../core/pay';
+import { emptySlip, type Payslip, type State } from '../core/model';
+import { checkSlip, expectedPay, type Bucket } from '../core/pay';
 import { monthDates } from '../core/dates';
 import { lang, t, type Key } from '../i18n';
 import { lineFormula, rateValue } from '../core/cards';
@@ -18,6 +18,7 @@ export function Pay({ state, update, today }: {
 }) {
   const [month, setMonth] = useState<MonthKey>(monthOf(today));
   const [editing, setEditing] = useState(false);
+  const [showNet, setShowNet] = useState(false);
   const c = state.contract;
   const L = lang();
 
@@ -35,19 +36,41 @@ export function Pay({ state, update, today }: {
   const r = expectedPay(state, month)!;
   const money = (p: number) => formatMoney(p, { lang: L, currency: c.currency });
   const rateStr = rateValue(r.hourlyRate, c.currency, L);
-  const received = state.payslips[month];
-  const diff = received !== undefined ? difference(r.total, received) : null;
+  const slip = state.payslips[month] ?? emptySlip();
+  const chk = checkSlip(r.total, state.payslips[month]);
   const counts = monthCounts(state, monthDates(month));
   const running = month === monthOf(today);
+  const netOpen = showNet || slip.net !== null || chk.deductions > 0;
 
-  const setSlip = (v: string) => {
+  const setField = (k: keyof Payslip, v: string) => {
     const p = parseMoney(v);
     update((s) => {
+      const cur: Payslip = { ...(s.payslips[month] ?? emptySlip()) };
+      if (k === 'gross' || k === 'net') cur[k] = p; else cur[k] = p ?? 0;
       const payslips = { ...s.payslips };
-      if (p === null) delete payslips[month]; else payslips[month] = p;
+      const empty = cur.gross === null && cur.net === null && !cur.food && !cur.advance && !cur.other;
+      if (empty) delete payslips[month]; else payslips[month] = cur;
       return { ...s, payslips };
     });
   };
+  const moneyField = (k: keyof Payslip, label: Key, hint?: Key) => (
+    <label class="field slip">
+      <span>{t(label)}</span>
+      <div class="money-input">
+        <span aria-hidden="true">{c.currency}</span>
+        <input key={month + k} inputMode="decimal" autocomplete="off" data-testid={'slip-' + k}
+          defaultValue={slip[k] ? (Number(slip[k]) / 100).toString() : ''}
+          onChange={(e) => setField(k, (e.target as HTMLInputElement).value)} />
+      </div>
+      {hint && <small>{t(hint)}</small>}
+    </label>
+  );
+  const diffLine = (d: number, testid: string) => (
+    <div class={'big-line diff ' + (d < 0 ? 'short' : d > 0 ? 'over' : 'even')} role="status" data-testid={testid}>
+      <span>{t('diff')}</span>
+      <strong>{d === 0 ? t('diffZero') : t(d < 0 ? 'diffShort' : 'diffOver', { amt: money(Math.abs(d)) })}</strong>
+    </div>
+  );
 
   return (
     <div class="pay">
@@ -55,28 +78,30 @@ export function Pay({ state, update, today }: {
       <MonthNav month={month} setMonth={setMonth} max={monthOf(today)} />
       <p class="strip">{t('monthStrip', { days: counts.dutyDays, ot: n(counts.ot) })}</p>
       {running && <p class="hint center">{t('monthNotOver')}</p>}
+      {counts.off + counts.sick > 0 && <p class="warn-inline" role="note">{t('absentWarn', { off: counts.off, sick: counts.sick })}</p>}
 
       <section class="ledger" aria-label={t('payTitle')}>
         <div class="big-line">
           <span>{t('shouldBe')}</span>
           <strong data-testid="expected">{money(r.total)}</strong>
         </div>
-        <label class="field slip">
-          <span>{t('payslipField')}</span>
-          <div class="money-input">
-            <span aria-hidden="true">{c.currency}</span>
-            <input key={month} inputMode="decimal" autocomplete="off" data-testid="payslip"
-              defaultValue={received !== undefined ? (received / 100).toString() : ''}
-              onChange={(e) => setSlip((e.target as HTMLInputElement).value)} />
-          </div>
-          <small>{t('payslipHint')}</small>
-        </label>
-        {diff !== null && (
-          <div class={'big-line diff ' + (diff < 0 ? 'short' : diff > 0 ? 'over' : 'even')} role="status">
-            <span>{t('diff')}</span>
-            <strong>{diff === 0 ? t('diffZero') : t(diff < 0 ? 'diffShort' : 'diffOver', { amt: money(Math.abs(diff)) })}</strong>
+        {moneyField('gross', 'payslipField', 'payslipHint')}
+        {chk.grossDiff !== null && diffLine(chk.grossDiff, 'diff')}
+
+        <button class="link" type="button" aria-expanded={netOpen} onClick={() => setShowNet(!netOpen)}>
+          {t('netToggle')}
+        </button>
+        {netOpen && (
+          <div class="stack net-box">
+            {moneyField('food', 'dedFood')}
+            {moneyField('advance', 'dedAdvance')}
+            {moneyField('other', 'dedOther')}
+            <div class="big-line"><span>{t('netExpected')}</span><strong>{money(chk.netExpected)}</strong></div>
+            {moneyField('net', 'netField')}
+            {chk.netDiff !== null && diffLine(chk.netDiff, 'net-diff')}
           </div>
         )}
+        {(chk.grossDiff !== null || chk.netDiff !== null) && <p class="caution">{t('diffCaution')}</p>}
       </section>
 
       <section class="card breakdown">
