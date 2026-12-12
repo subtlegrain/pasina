@@ -5,11 +5,13 @@ import { setLang, t, type Key } from './i18n';
 import { loadState, persistent, saveState } from './store';
 import { Diary } from './ui/Diary';
 import { Icon } from './ui/icons';
+import { Pay } from './ui/Pay';
 import { Settings } from './ui/Settings';
 
-type Tab = 'diary' | 'settings';
+type Tab = 'diary' | 'pay' | 'settings';
 const TABS: { id: Tab; icon: string }[] = [
   { id: 'diary', icon: 'diary' },
+  { id: 'pay', icon: 'pay' },
   { id: 'settings', icon: 'settings' },
 ];
 
@@ -47,6 +49,7 @@ export function App() {
       {memOnly && <p class="warn" role="alert">{t('notSavedMemory')}</p>}
       <main class="screen">
         {tab === 'diary' && <Diary state={state} update={update} today={today} savedTick={savedTick} />}
+        {tab === 'pay' && <Pay state={state} update={update} today={today} />}
         {tab === 'settings' && <Settings state={state} update={update} />}
       </main>
       <nav class="tabs" aria-label={t('appName')}>
