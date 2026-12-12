@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { localISO } from './core/dates';
-import { emptyState, type State } from './core/model';
+import { applyIncoming, compareIncoming, parseHash } from './core/camp';
+import { emptyState, type DayLog, type State } from './core/model';
 import { setLang, t, type Key } from './i18n';
 import { loadState, persistent, saveState } from './store';
+import { IncomingSheet } from './ui/Camp';
 import { Diary } from './ui/Diary';
 import { Icon } from './ui/icons';
 import { Pay } from './ui/Pay';
@@ -25,6 +27,22 @@ export function App() {
   const [savedTick, setSavedTick] = useState(0);
   const [memOnly, setMemOnly] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  const [incoming, setIncoming] = useState<DayLog | null>(null);
+
+  // A mate's "#d-…" link: read it once, then clear it so a reload doesn't ask again.
+  useEffect(() => {
+    const read = () => {
+      const d = parseHash(location.hash);
+      if (d) {
+        setIncoming(d);
+        setTab('diary');
+        try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
+      }
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
 
   useEffect(() => {
     loadState().then((s) => { applySettings(s); setState(s); setMemOnly(!persistent); });
@@ -68,6 +86,11 @@ export function App() {
         {tab === 'remit' && !locked && <Remit state={state} update={update} today={today} />}
         {tab === 'settings' && <Settings state={state} update={update} />}
       </main>
+      {incoming && (
+        <IncomingSheet day={incoming} status={compareIncoming(state, incoming, today)} current={state.days[incoming.date] ?? null}
+          onYes={() => { const d = incoming; update((s) => applyIncoming(s, d)); setIncoming(null); }}
+          onClose={() => setIncoming(null)} />
+      )}
       <nav class="tabs" aria-label={t('appName')}>
         {TABS.map((x) => (
           <button class={'tab' + (tab === x.id ? ' on' : '')} aria-current={tab === x.id ? 'page' : undefined}

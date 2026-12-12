@@ -4,6 +4,7 @@ import { digits } from '../core/format';
 import { clearDay, getDay, isLogged, monthCounts, setKind, setOT, shiftHours, tapOT, tapShift } from '../core/log';
 import { DAY_KINDS, type DayKind, type State } from '../core/model';
 import { lang, t, type Key } from '../i18n';
+import { CampShare } from './Camp';
 import { Icon } from './icons';
 import { MonthNav } from './MonthNav';
 import { bsFull, bsShort, dayLabel, monthLabel, n, shortDate, wdShort } from './labels';
@@ -27,6 +28,7 @@ export function Diary({ state, update, today, savedTick }: Props) {
   const [month, setMonth] = useState<MonthKey>(monthOf(today));
   const [menuFor, setMenuFor] = useState<ISODate | null>(null);
   const [customFor, setCustomFor] = useState<ISODate | null>(null);
+  const [campFor, setCampFor] = useState<ISODate | null>(null);
   // When the date rolls over, follow it — never leave yesterday selected as if it were today.
   useEffect(() => { setSelected(today); setMonth(monthOf(today)); }, [today]);
 
@@ -42,7 +44,7 @@ export function Diary({ state, update, today, savedTick }: Props) {
   return (
     <div class="diary">
       <DayEditor state={state} update={update} date={selected} today={today} savedTick={savedTick}
-        onMenu={() => setMenuFor(selected)} onCustom={() => setCustomFor(selected)}
+        onMenu={() => setMenuFor(selected)} onCustom={() => setCustomFor(selected)} onCamp={() => setCampFor(selected)}
         onToday={() => { setSelected(today); setMonth(monthOf(today)); }}
         onYesterday={() => { const y = prevDay(today); setSelected(y); setMonth(monthOf(y)); }} />
 
@@ -82,6 +84,8 @@ export function Diary({ state, update, today, savedTick }: Props) {
         </Sheet>
       )}
 
+      {campFor && <CampShare day={getDay(state, campFor)} today={today} onClose={() => setCampFor(null)} />}
+
       {customFor && (
         <CustomOT value={getDay(state, customFor).ot} onClose={() => setCustomFor(null)}
           onSet={(v) => { update((s) => setOT(s, customFor, v)); setCustomFor(null); }} />
@@ -90,9 +94,9 @@ export function Diary({ state, update, today, savedTick }: Props) {
   );
 }
 
-function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, onToday, onYesterday }: {
+function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, onToday, onYesterday, onCamp }: {
   state: State; update: Props['update']; date: ISODate; today: ISODate; savedTick: number;
-  onMenu: () => void; onCustom: () => void; onToday: () => void; onYesterday: () => void;
+  onMenu: () => void; onCustom: () => void; onToday: () => void; onYesterday: () => void; onCamp: () => void;
 }) {
   const d = getDay(state, date);
   const sh = shiftHours(state);
@@ -137,6 +141,9 @@ function DayEditor({ state, update, date, today, savedTick, onMenu, onCustom, on
         </button>
       </div>
 
+      {isLogged(state, date) && d.hours + d.ot > 0 && (
+        <button class="camp-btn" onClick={onCamp}><Icon name="share" /> {t('campShare')}</button>
+      )}
       <div class="editor-foot">
         <p class="saved" role="status" aria-live="polite">
           {savedTick > 0 && isLogged(state, date) && <><Icon name="check" size={18} /> {t('saved')}</>}
