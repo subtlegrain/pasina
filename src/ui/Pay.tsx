@@ -9,11 +9,11 @@ import { lang, t, type Key } from '../i18n';
 import { ContractForm } from './ContractForm';
 import { Icon } from './icons';
 import { MonthNav } from './MonthNav';
+import { ShareCards } from './ShareCards';
 import { n } from './labels';
 
-export function Pay({ state, update, today, extra }: {
+export function Pay({ state, update, today }: {
   state: State; update: (fn: (s: State) => State) => void; today: ISODate;
-  extra?: (month: MonthKey) => preact.ComponentChildren;
 }) {
   const [month, setMonth] = useState<MonthKey>(monthOf(today));
   const [editing, setEditing] = useState(false);
@@ -101,7 +101,7 @@ export function Pay({ state, update, today, extra }: {
         {r.incomplete && <button class="secondary wide" onClick={() => setEditing(true)}><Icon name="edit" /> {t('fillContract')}</button>}
       </section>
 
-      {extra?.(month)}
+      <ShareCards state={state} update={update} month={month} today={today} />
 
       <p class="note">{t('payNote')}</p>
 
